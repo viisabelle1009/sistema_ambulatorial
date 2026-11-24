@@ -1,14 +1,15 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from database import conectar
 from schemas import PacienteCreate
+from routes.login import obter_usuario_atual
 
 router = APIRouter()
 
 @router.get("/pacientes")
-def listar_pacientes():
+def listar_pacientes(usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
-    cursor.execute("SELECT id, nome, cpf FROM pacientes")
+    cursor.execute("SELECT id_paciente, nome, cpf FROM pacientes")
     resultados = cursor.fetchall()
     pacientes = []
     for linha in resultados:
@@ -18,7 +19,7 @@ def listar_pacientes():
     return {"total": len(pacientes), "pacientes": pacientes}
 
 @router.post("/pacientes")
-def criar_paciente(paciente: PacienteCreate):
+def criar_paciente(paciente: PacienteCreate, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
@@ -35,7 +36,7 @@ def criar_paciente(paciente: PacienteCreate):
         conexao.close()
 
 @router.put("/pacientes/{id}")
-def atualizar_paciente(id: int, paciente: PacienteCreate):
+def atualizar_paciente(id: int, paciente: PacienteCreate, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
@@ -54,7 +55,7 @@ def atualizar_paciente(id: int, paciente: PacienteCreate):
         conexao.close()
 
 @router.delete("/pacientes/{id}")
-def deletar_paciente(id: int):
+def deletar_paciente(id: int, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:

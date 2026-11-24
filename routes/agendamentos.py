@@ -1,12 +1,13 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from database import conectar
+from routes.login import obter_usuario_atual
 from schemas import AgendamentoCreate
 from datetime import datetime
 
 router = APIRouter()
 
 @router.get("/agendamentos")
-def listar_agendamentos():
+def listar_agendamentos(usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     cursor.execute("""
@@ -26,7 +27,7 @@ def listar_agendamentos():
     return {"total": len(agendamentos), "agendamentos": agendamentos}
 
 @router.post("/agendamentos")
-def criar_agendamento(agendamento: AgendamentoCreate):
+def criar_agendamento(agendamento: AgendamentoCreate, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     
@@ -55,7 +56,7 @@ def criar_agendamento(agendamento: AgendamentoCreate):
         conexao.close()
 
 @router.put("/agendamentos/{id}")
-def atualizar_status(id: int, status: str):
+def atualizar_status(id: int, status: str, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:

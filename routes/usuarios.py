@@ -1,15 +1,14 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from database import conectar
+from routes.login import obter_usuario_atual
 from schemas import UsuarioCreate
-import hashlib
+from auth import gerar_hash_senha
 
 router = APIRouter()
 
-def gerar_hash(senha: str):
-    return hashlib.sha256(senha.encode()).hexdigest()
 
 @router.get("/usuarios")
-def listar_usuarios():
+def listar_usuarios(usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     cursor.execute("SELECT id_usuario, nome, email, id_perfil, ativo FROM usuarios")
@@ -25,11 +24,11 @@ def listar_usuarios():
     return {"total": len(usuarios), "usuarios": usuarios}
 
 @router.post("/usuarios")
-def criar_usuario(user: UsuarioCreate):
+def criar_usuario(user: UsuarioCreate, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
-        senha_hash = gerar_hash(user.senha) # Hash básico para não salvar texto puro
+        senha_hash = gerar_hash_senha(user.senha) 
         sql = "INSERT INTO usuarios (nome, email, senha_hash, id_perfil, id_medico, ativo) VALUES (%s, %s, %s, %s, %s, %s)"
         valores = (user.nome, user.email, senha_hash, user.id_perfil, user.id_medico, user.ativo)
         cursor.execute(sql, valores)
@@ -43,11 +42,11 @@ def criar_usuario(user: UsuarioCreate):
         conexao.close()
 
 @router.put("/usuarios/{id}")
-def atualizar_usuario(id: int, user: UsuarioCreate):
+def atualizar_usuario(id: int, user: UsuarioCreate, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
-        senha_hash = gerar_hash(user.senha)
+        senha_hash = gerar_hash_senha(user.senha)
         sql = "UPDATE usuarios SET nome=%s, email=%s, senha_hash=%s, id_perfil=%s, id_medico=%s, ativo=%s WHERE id_usuario=%s"
         valores = (user.nome, user.email, senha_hash, user.id_perfil, user.id_medico, user.ativo, id)
         cursor.execute(sql, valores)
@@ -63,7 +62,7 @@ def atualizar_usuario(id: int, user: UsuarioCreate):
         conexao.close()
 
 @router.delete("/usuarios/{id}")
-def deletar_usuario(id: int):
+def deletar_usuario(id: int, usuario_atual: str = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
