@@ -1,5 +1,7 @@
-from pydantic import BaseModel
-from typing import Optional
+from pydantic import BaseModel, model_validator, Field
+from fastapi import Depends
+from typing import Optional, Literal
+from datetime import datetime 
 
 
 class PacienteCreate(BaseModel):
@@ -58,8 +60,59 @@ class AltaCreate(BaseModel):
     motivo: str
 
 class AgendamentoCreate(BaseModel):
-    id_paciente: int
-    tipo: str  # 'consulta' ou 'exame'
-    id_medico: Optional[int] = None
-    id_tipo_exame: Optional[int] = None
-    data_hora: str
+   id_paciente: int
+   tipo:Literal['consulta','exame']
+   id_medico: Optional[int] = None
+   id_tipo_exame: Optional[int] = None
+   id_pedido_exame: Optional[int] = None
+   data_hora: datetime
+   retorno: bool = False
+   
+   model_config = {
+       "json_schema_extra": {
+           "examples": [
+               {
+                   "id_paciente": 12,
+                   "tipo": "exame",
+                   "id_tipo_exame": 1,
+                   "id_pedido_exame": 1,
+                   "data_hora": "2026-12-07T09:00:00",
+                   "retorno": False
+               }
+           ]
+       }
+   }
+   
+   
+   id_agendamento_origem: Optional[int] = None
+
+   @model_validator(mode="after")
+   def validar_regras_por_tipo(self):
+       # Regra para Consulta
+       if self.tipo == 'consulta':
+           if not self.id_medico:
+               raise ValueError('Consulta exige id_medico.')
+           if self.id_tipo_exame or self.id_pedido_exame:
+               raise ValueError('Consulta não pode ter campos de exame.')
+
+       # Regra para Exame
+       elif self.tipo == 'exame':
+           if not self.id_tipo_exame or not self.id_pedido_exame:
+               raise ValueError('Exame exige id_tipo_exame e id_pedido_exame.')
+           if self.id_medico:
+               raise ValueError('Exame não pode ter id_medico.')
+           if self.id_agendamento_origem:
+               raise ValueError('Exame não deve ter id_agendamento_origem (use id_pedido_exame).')
+
+       # Regra para Retorno (Independente se consulta ou exame, mas faz sentido clínico para consulta)
+       if self.retorno:
+           if self.tipo != 'consulta':
+               raise ValueError('Apenas consultas podem ser marcadas como retorno.')
+           if not self.id_agendamento_origem:
+               raise ValueError('Consulta de retorno exige o id_agendamento_origem.')
+
+       return self
+    
+    
+    
+    
