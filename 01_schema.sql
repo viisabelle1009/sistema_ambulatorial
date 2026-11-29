@@ -1,12 +1,7 @@
 -- =====================================================================
 -- 01_schema.sql
 -- Sistema Ambulatorial: estrutura do banco de dados (versão 2)
---
--- Cria o banco do zero, já na versão final. Não contém dados
--- (os dados fictícios ficam no 02_seed.sql).
---
--- Requer MySQL 8.0.16 ou superior: a partir dessa versão o MySQL
--- passa a APLICAR as regras CHECK (nas anteriores ele as ignora).
+
 -- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS hospital_ambulatorial CHARACTER SET utf8mb4;
@@ -15,7 +10,7 @@ USE hospital_ambulatorial;
 
 -- =====================================================================
 -- 1. TABELAS
--- A ordem importa: uma tabela só pode referenciar (FK) tabelas que já existem.
+
 -- =====================================================================
 
 CREATE TABLE perfis (
