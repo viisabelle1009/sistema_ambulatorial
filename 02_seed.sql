@@ -1,22 +1,13 @@
 -- =====================================================================
 -- 02_seed.sql
 -- Sistema Ambulatorial: dados fictícios (todos inventados).
---
--- Rode DEPOIS do 01_schema.sql, em um banco vazio.
---
--- As datas são RELATIVAS A HOJE: a agenda cobre a próxima semana
--- (segunda a sexta) e o histórico dos pacientes fica no passado recente.
--- Assim o seed continua válido não importa quando for executado.
---
--- Senha de demonstração de todos os usuários humanos: Demo@2026
--- (guardada como hash bcrypt; o usuário 'sistema' não tem senha e não faz login).
--- =====================================================================
+
 
 USE hospital_ambulatorial;
 
--- Datas de referência usadas no resto do arquivo
+
 SET @hoje = CURDATE();
--- Próxima segunda-feira (se hoje é segunda, é a segunda da semana seguinte)
+
 SET @seg = DATE_ADD(@hoje, INTERVAL (7 - WEEKDAY(@hoje)) DAY);
 
 
@@ -55,16 +46,12 @@ INSERT INTO medicos (nome, crm, id_especialidade) VALUES
 ('Ricardo Souza',  'CRM1004', 4),
 ('Patrícia Gomes', 'CRM1005', 5),
 ('André Martins',  'CRM1006', 6),
--- Médicos 7 e 8 (novos): permitem testar "mesma especialidade, médico diferente".
--- Paulo Teixeira é o 2º Clínico Geral; Renata Dias é a 2ª Cardiologista.
 ('Paulo Teixeira', 'CRM1007', 1),
 ('Renata Dias',    'CRM1008', 5);
 
 
 -- =====================================================================
 -- 2. USUÁRIOS
--- Um login por médico, mais atendente, supervisor e o usuário 'sistema'
--- (usado no log para ações automáticas, como o job das 23:59).
 -- =====================================================================
 
 INSERT INTO usuarios (nome, email, senha_hash, id_perfil, id_medico) VALUES
@@ -86,15 +73,6 @@ SET @sis = (SELECT id_usuario FROM usuarios WHERE email = 'sistema@interno.local
 
 -- =====================================================================
 -- 3. PACIENTES (50)
--- Os ids vão de 1 a 50, na ordem abaixo (os cenários usam esses ids).
--- Pacientes 37 a 40 usam nome social: a regra clínica vale para o
--- SEXO BIOLÓGICO, não para o gênero.
--- Pacientes 1, 2, 19, 20 e 36 são crianças (Pediatria).
--- Pacientes 41 a 45: NOVOS, sem nenhum agendamento (teste do primeiro atendimento).
---   41 homem adulto, 42 mulher adulta, 43 criança (10 anos), 44 mulher idosa,
---   45 adolescente de 17 anos (abaixo da idade mínima de Urologia e Cardiologia
---   e acima da idade máxima da Pediatria).
--- Pacientes 46 a 50: NOVOS, só com consultas futuras (sem histórico).
 -- =====================================================================
 
 INSERT INTO pacientes (nome, nome_social, cpf, sexo_biologico, genero, data_nascimento) VALUES
@@ -152,12 +130,6 @@ INSERT INTO pacientes (nome, nome_social, cpf, sexo_biologico, genero, data_nasc
 
 -- =====================================================================
 -- 4. AGENDA MÉDICA: próxima semana, turnos de 2 horas (4 blocos de 30 min)
--- Manhã 08:00-10:00 (blocos 08:00, 08:30, 09:00, 09:30)
--- Tarde 14:00-16:00 (blocos 14:00, 14:30, 15:00, 15:30)
--- Médicos 1 a 3: manhã na seg/qua/sex, tarde na ter/qui.
--- Médicos 4 a 6: tarde na seg/qua/sex, manhã na ter/qui.
--- Médico 7 (2º Clínico Geral): turnos opostos ao médico 1, para atender no mesmo dia.
--- Médica 8 (2ª Cardiologista): turnos opostos à médica 5.
 -- =====================================================================
 
 INSERT INTO agenda_medica (id_medico, data, hora_inicio, hora_fim, disponivel) VALUES
@@ -211,8 +183,7 @@ INSERT INTO agenda_medica (id_medico, data, hora_inicio, hora_fim, disponivel) V
 
 -- =====================================================================
 -- 5. CENÁRIOS DE TESTE (histórico no passado)
--- Cada cenário usa um paciente, para você testar uma regra de cada vez.
--- Legenda: marcado -> faltou é feito pelo job das 23:59 (usuário 'sistema').
+
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -464,10 +435,6 @@ INSERT INTO log_acoes (id_usuario, acao, tabela_afetada, registro_id, data_hora,
 
 -- =====================================================================
 -- 6. AGENDAMENTOS DA PRÓXIMA SEMANA (consultas marcadas)
--- Todos respeitam: sexo biológico e idade da especialidade, turno do médico,
--- blocos de 30 minutos, uma consulta por especialidade por dia e
--- no máximo uma consulta por paciente por horário.
--- Vagas que ficam sem paciente servem para testar a busca de vagas livres.
 -- =====================================================================
 
 INSERT INTO agendamentos (id_paciente, tipo, id_medico, data_hora, status) VALUES
@@ -523,8 +490,7 @@ INSERT INTO agendamentos (id_paciente, tipo, id_medico, data_hora, status) VALUE
 
 -- ---------------------------------------------------------------------
 -- 6B. CONSULTAS FUTURAS DOS PACIENTES NOVOS 46 A 50 (sem histórico)
--- Cada uma respeita sexo biológico, idade, turno do médico e blocos de 30 min.
--- Os pacientes 41 a 45 ficam SEM agendamento de propósito.
+.
 -- ---------------------------------------------------------------------
 INSERT INTO agendamentos (id_paciente, tipo, id_medico, data_hora, status) VALUES
 (49, 'consulta', 8, TIMESTAMP(DATE_ADD(@seg, INTERVAL 0 DAY), '08:00:00'), 'marcado'),  -- Cardiologia (2ª médica), segunda
@@ -536,8 +502,6 @@ INSERT INTO agendamentos (id_paciente, tipo, id_medico, data_hora, status) VALUE
 
 -- =====================================================================
 -- 7. HISTÓRICO VARIADO PARA PACIENTES ANTIGOS (passado + consulta futura)
--- Todos têm consulta marcada na próxima semana (seção 6). O passado fica
--- sempre a 10 dias ou mais de hoje, para não colidir com a regra dos 7 dias.
 -- ---------------------------------------------------------------------
 -- CENÁRIO L: Paciente 3 (Pedro Lima): consulta realizada e um cancelamento
 -- com 24 horas ou mais de antecedência (sem ocorrência), no Clínico (médico 1).
