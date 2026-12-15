@@ -1,10 +1,10 @@
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 ALGORITHM = "HS256"
@@ -20,7 +20,7 @@ def verificar_senha(senha_plana: str, senha_hash: str):
 
 def criar_token_jwt(dados: dict):
     dados_copia = dados.copy()
-    expiracao = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expiracao = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     dados_copia.update({"exp": expiracao})
     token = jwt.encode(dados_copia, SECRET_KEY, algorithm=ALGORITHM)
-    return token 
+    return token

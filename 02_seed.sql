@@ -1,6 +1,6 @@
 -- =====================================================================
 -- 02_seed.sql
--- Sistema Ambulatorial: dados fictícios (todos inventados).
+-- Sistema Ambulatorial: dados fictícios.
 
 
 USE hospital_ambulatorial;
@@ -129,7 +129,7 @@ INSERT INTO pacientes (nome, nome_social, cpf, sexo_biologico, genero, data_nasc
 
 
 -- =====================================================================
--- 4. AGENDA MÉDICA: próxima semana, turnos de 2 horas (4 blocos de 30 min)
+-- 4. AGENDA MÉDICA 
 -- =====================================================================
 
 INSERT INTO agenda_medica (id_medico, data, hora_inicio, hora_fim, disponivel) VALUES
