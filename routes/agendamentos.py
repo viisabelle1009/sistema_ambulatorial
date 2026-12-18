@@ -1,12 +1,51 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Body
 from database import conectar
 from routes.login import obter_usuario_atual
 from schemas import AgendamentoCreate
-from datetime import datetime
+from datetime import datetime, timedelta
+from typing import Annotated
 
 router = APIRouter()
+
+def data_exemplo(dias):
+    return (datetime.now() + timedelta(days=dias)).replace(hour=9, minute=0, second=0, microsecond=0).isoformat()
+
+EXEMPLOS = {
+    "paciente_inexistente": {
+        "summary": "Paciente inexistente (esperado: 404)",
+        "value": {"id_paciente": 99, "tipo": "consulta", "id_medico": 1, "data_hora": data_exemplo(7), "retorno": False},
+    },
+    "paciente_bloqueado": {
+        "summary": "Paciente bloqueado (esperado: 400)",
+        "value": {"id_paciente": 12, "tipo": "consulta", "id_medico": 1, "data_hora": data_exemplo(7), "retorno": False},
+    },
+    "bloqueio_liberado": {
+        "summary": "Bloqueio liberado antes do prazo (esperado: Regras OK)",
+        "value": {"id_paciente": 13, "tipo": "consulta", "id_medico": 7, "data_hora": data_exemplo(10), "retorno": False},
+    },
+    "primeiro_com_exame": {
+        "summary": "Primeiro atendimento com exame (esperado: 400)",
+        "value": {"id_paciente": 41, "tipo": "exame", "id_tipo_exame": 1, "id_pedido_exame": 1, "data_hora": data_exemplo(7), "retorno": False},
+    },
+    "primeira_consulta": {
+        "summary": "Primeira consulta (esperado: Regras OK)",
+        "value": {"id_paciente": 41, "tipo": "consulta", "id_medico": 1, "data_hora": data_exemplo(7), "retorno": False},
+    },
+}
+
+def medico_ativo(cursor, id_medico):
+    cursor.execute("SELECT ativo FROM medicos WHERE id_medico = %s", (id_medico,))
+    medico = cursor.fetchone()
+    if not medico:
+        raise HTTPException(status_code=404, detail="Médico não encontrado.")
+    if not medico[0]:
+        raise HTTPException(status_code=400, detail="Médico inativo.")
+   
+
 @router.post("/agendamentos")
-def criar_agendamento(agendamento: AgendamentoCreate, usuario_atual = Depends(obter_usuario_atual)):
+
+def criar_agendamento(agendamento: Annotated[AgendamentoCreate, Body(openapi_examples=EXEMPLOS)], 
+    usuario_atual = Depends(obter_usuario_atual)):
     conexao = conectar()
     cursor = conexao.cursor()
     try:
@@ -16,6 +55,7 @@ def criar_agendamento(agendamento: AgendamentoCreate, usuario_atual = Depends(ob
         primeiro_agendamento(cursor, agendamento.id_paciente, agendamento.tipo)
         
         if agendamento.tipo == 'consulta':
+                 medico_ativo(cursor, agendamento.id_medico)
                  duplicidade_especialidade(cursor, agendamento.id_paciente, 
                                            agendamento.id_medico, agendamento.data_hora)     
             

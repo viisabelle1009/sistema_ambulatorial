@@ -67,23 +67,6 @@ class AgendamentoCreate(BaseModel):
    id_pedido_exame: Optional[int] = None
    data_hora: datetime
    retorno: bool = False
-   
-   model_config = {
-       "json_schema_extra": {
-           "examples": [
-               {
-                   "id_paciente": 12,
-                   "tipo": "exame",
-                   "id_tipo_exame": 1,
-                   "id_pedido_exame": 1,
-                   "data_hora": "2026-12-07T09:00:00",
-                   "retorno": False
-               }
-           ]
-       }
-   }
-   
-   
    id_agendamento_origem: Optional[int] = None
 
    @model_validator(mode="after")
